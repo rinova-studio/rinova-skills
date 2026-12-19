@@ -28,7 +28,7 @@ import skill_update as shared  # noqa: E402
 from discovery import discover, probe  # noqa: E402
 from advisories import hints  # noqa: E402
 
-VERSION = '3.2.0'
+VERSION = '3.3.0'
 SOURCE = 'https://github.com/rinova-studio/rinova-skills'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TPL = ROOT / 'templates'
@@ -770,8 +770,8 @@ def matches_package(dest):
     return shared.inventory(dest, MANIFEST, expected) == expected
 
 
-def install_vendor(dest, source=ROOT, keep_backup=False):
-    shared.install('collab', source, dest, MANIFEST, keep_backup)
+def install_vendor(dest, source=ROOT, keep_backup=False, verify=None):
+    shared.install('collab', source, dest, MANIFEST, keep_backup, verify)
 
 
 def project_boundary(directory):
@@ -938,7 +938,20 @@ def cmd_draft(a):
     return 0
 
 
+def document_options(parser):
+    parser.add_argument('--documents', choices=('full', 'protocol'),
+                        help='upgrade protocol and eligible project documents (default full), or protocol only')
+    parser.add_argument('--document-backups', choices=('keep', 'discard'),
+                        help='keep document backups (default), or remove only new ones after successful verification')
+
+
+def validate_documents(a):
+    if a.documents == 'protocol' and a.document_backups:
+        raise CollabError('--document-backups applies only to full document migration', 2)
+
+
 def cmd_generate(a):
+    validate_documents(a)
     project = pathlib.Path(a.project).resolve()
     agents_path = project_path(project, 'AGENTS.md')
     original = agents_path.read_bytes() if agents_path.exists() else None
@@ -1097,21 +1110,33 @@ def cmd_generate(a):
     if migrating or not path.exists() or json.loads(read(path)).get('version') != VERSION:
         writes[SETTINGS] = config
     document_inputs = {}
-    if migrating or (ag and ag.version and vt(ag.version) < vt('3.2.0')):
+    document_backups = {}
+    upgrading = migrating or (ag and ag.version and vt(ag.version) < vt('3.3.0'))
+    if upgrading and a.documents == 'protocol':
+        print('documents: protocol only, existing project documents unchanged, no document backups')
+    elif upgrading:
         from document_upgrade import plan
         additions = {}
         for rel, before, after in plan(project, cfg, in_subproject):
             if rel in writes or rel in deletions or rel in shim_writes:
                 raise CollabError(f'document migration overlaps protocol output: {rel}', 2)
             key = hashlib.sha256(before.encode('utf-8')).hexdigest()
-            backup = f'.collab/backups/docs-3.2/{key}/{rel}.bak'
-            print(f'document {rel} -> backup {backup}')
+            backup = f'.collab/backups/docs-3.3/{key}/{rel}.bak'
+            existing = project_path(project, backup).exists()
+            document_backups[backup] = rel
+            policy = 'reuse and preserve' if existing else (
+                'remove after verification' if a.document_backups == 'discard' else 'keep')
+            print(f'document {rel} -> backup {backup} ({policy})')
             print(''.join(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
-                                               rel, rel + ' (3.1)', n=2)))
-            document_inputs[backup] = before
+                                               rel, rel + ' (3.3)', n=2)))
+            document_inputs[backup] = before if existing else None
             document_inputs[rel] = before
             additions[backup] = before
             additions[rel] = after
+        print(f'documents: full, affected={len(document_backups)}')
+        if document_backups:
+            print(f'document backups: {a.document_backups or "keep"} (keep recommended, discard only after '
+                  'verification). Existing and unrelated backups are preserved.')
         # Publish document pairs before the migration receipt so retries can re-plan.
         writes = {**additions, **writes}
     # Publish the entry point last. Restore touched files on migration failure.
@@ -1141,6 +1166,21 @@ def cmd_generate(a):
                 blocked.append(why)
         if blocked:
             raise CollabError('cannot write, nothing was changed:\n  - ' + '\n  - '.join(blocked))
+    discard = bool(document_backups) and a.document_backups == 'discard'
+    verify_documents = bool(document_backups) and cfg['lang.doc'] in ('zh-CN', 'en')
+    if discard and not verify_documents:
+        raise CollabError('translation and stamping required before verification, use --document-backups keep', 2)
+    created_backups = {}
+
+    def verify_upgrade():
+        for backup, rel in document_backups.items():
+            if current(project_path(project, rel)) != writes[rel]:
+                raise PublicationConflict(project / rel)
+            if current(project_path(project, backup)) != writes[backup]:
+                raise PublicationConflict(project / backup)
+        if cmd_check(a):
+            raise CollabError('post-upgrade verification failed')
+
     failure = None
     try:
         for rel, text in writes.items():
@@ -1148,7 +1188,7 @@ def cmd_generate(a):
             cur = current(p) if p.exists() else None
             if rel in document_inputs:
                 expected = document_inputs[rel]
-                if cur != expected and not (cur is None and rel.startswith('.collab/backups/')):
+                if cur != expected:
                     raise CollabError(f'{rel} changed during document migration', 2)
             action = 'same' if cur == text else ('update' if cur is not None else 'create')
             print(f'  {action:8}{rel}')
@@ -1162,6 +1202,8 @@ def cmd_generate(a):
                 originals[p] = previous
                 created_dirs += missing_parents(p, project)
                 write(p, text)
+                if rel in document_backups and cur is None:
+                    created_backups[rel] = p.lstat()
                 if current(p) != text:
                     raise CollabError(f"write verification failed: {rel}")
         for name, text in shim_writes.items():
@@ -1216,10 +1258,15 @@ def cmd_generate(a):
                 created_dirs += missing_parents(vendor, project)
                 vendor_existed = vendor.exists()
                 try:
-                    install_vendor(vendor, keep_backup=backup_vendor)
+                    if verify_documents:
+                        install_vendor(vendor, keep_backup=backup_vendor, verify=verify_upgrade)
+                    else:
+                        install_vendor(vendor, keep_backup=backup_vendor)
                 finally:
                     if not vendor_existed and vendor.exists():
                         originals.setdefault(vendor, None)
+        elif verify_documents and not a.dry_run:
+            verify_upgrade()
     except Exception as exc:
         failure = exc
     if failure is not None:
@@ -1235,6 +1282,24 @@ def cmd_generate(a):
             message += '\nrolled back: all files changed by this run were restored'
         code = failure.code if isinstance(failure, CollabError) else 1
         raise CollabError(message, code) from failure
+    if discard and not a.dry_run:
+        # Never sweep a directory. A pre-existing, replaced or edited backup is not ours.
+        for rel, created in created_backups.items():
+            try:
+                backup = project_path(project, rel)
+                if not os.path.samestat(created, backup.lstat()) or current(backup) != writes[rel]:
+                    raise PublicationConflict(backup)
+                backup.unlink()
+                print(f'  removed verified document backup {rel}')
+                for parent in backup.parents:
+                    if parent not in created_dirs:
+                        break
+                    try:
+                        parent.rmdir()
+                    except OSError:
+                        break
+            except (OSError, CollabError) as exc:
+                warnings.append(f'cannot safely remove document backup {rel}: {exc}')
     for n in notes:
         print(f'note: {n}')
     for w in warnings:
@@ -1399,6 +1464,7 @@ def main(argv=None):
     p.add_argument('--project', default='.')
     p.add_argument('--config', help='config file (JSON, as printed by draft); "-" for stdin. '
                                     'Default: .collab/settings.json')
+    document_options(p)
     p.add_argument('--migrate-vendor', choices=('none', 'shared'),
                    help='resolve a nonstandard legacy path without removing the old copy')
     p.add_argument('--existing', choices=('merge', 'overwrite'),

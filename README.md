@@ -44,11 +44,23 @@ After setup, the AI follows `AGENTS.md` directly. Detailed rules live in `docs/a
 
 ### Existing project: upgrade Collab and the project protocol
 
+Upgrade directly to 3.3.0 from either build of 3.2.0 or earlier versions. If you updated only the protocol, choose full migration to include previously skipped documents. Preserve 3.2 annotations, existing review fields and prior backups. Skip the backup choice when no documents qualify.
+
 ```text
 Upgrade the Collab skill used by this project and its collaboration protocol. Preserve personal installations.
 Identify the active skill path, installation method and installed protocol version.
 Find the latest stable collab/vX.Y.Z tag at https://github.com/rinova-studio/rinova-skills.
 Preview version changes, affected files, new defaults and local edits. Wait for my approval before applying that exact tag.
+Show the upgrade diff and affected document count. Offer clickable choices, or numbered choices if unavailable.
+1. Upgrade the protocol only and leave project history untouched.
+2. Full migration.
+3. Cancel.
+Only if I select full migration and documents need adapting, ask separately about document backups.
+1. Keep backups (recommended default).
+2. Remove only document backups created by this run after verification succeeds.
+Preserve earlier and unrelated backups. Preview my choices again and apply the same source, scope and policy after confirmation.
+Use --documents protocol for protocol only, or --documents full with --document-backups keep or discard as selected.
+If the candidate scripts lack these options, explain the limitation and stop. Do not manually delete backups.
 Preserve existing settings and project notes. Flag manual edits, missing inventories or required retranslation before proceeding.
 Run check afterward. Report the skill and protocol versions separately, along with any unresolved issues. Do not commit or push.
 ```
@@ -70,6 +82,8 @@ To upgrade, start in the root of a project with an existing protocol. Preview th
 SKILL="$HOME/.agents/skills/collab"
 python3 "$SKILL/scripts/update.py" --project . --project-only
 ```
+
+`update.py` and `collab.py generate` share these options. Use `--documents protocol` without a backup option for protocol only. Use `--documents full` with `--document-backups keep` or `--document-backups discard` for full migration. The CLI is noninteractive and defaults to full migration with backups retained. Cancel by skipping the write. Use identical options for preview and application, toggling only `--apply` or `--dry-run`. Check both scripts with `--help`. If the installed updater lacks these options, run from a verified candidate directory supporting them.
 
 Replace `collab/vX.Y.Z` below with the exact tag you approved, then run the upgrade.
 

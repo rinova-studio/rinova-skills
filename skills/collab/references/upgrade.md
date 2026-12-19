@@ -44,8 +44,28 @@ If the generator verifies the interrupted migration, repeat without `--dry-run`,
 
 ### Nonstandard legacy copies
 
-Preview with a verified 3.2.0 script using `python3 scripts/collab.py generate --project "$PROJECT" --dry-run`. Paths such as `.cursor/skills/` require an explicit choice. After the user decides, add `--migrate-vendor none` (no new copy) or `--migrate-vendor shared` (create or refresh only `.agents/skills/collab/`) to preview and application. Drop `--dry-run` to apply. With the new update.py use the same choice for preview and `--apply`. Migration leaves the old installation in place without refreshing it. Check whether tools still load it. Run `check` after migration and omit this option thereafter. Report project note advisories separately.
+Preview with a verified 3.3.0 script using `python3 scripts/collab.py generate --project "$PROJECT" --dry-run`. Paths such as `.cursor/skills/` require an explicit choice. After the user decides, add `--migrate-vendor none` (no new copy) or `--migrate-vendor shared` (create or refresh only `.agents/skills/collab/`) to preview and application. Drop `--dry-run` to apply. With the new update.py use the same choice for preview and `--apply`. Migration leaves the old installation in place without refreshing it. Check whether tools still load it. Run `check` after migration and omit this option thereafter. Report project note advisories separately.
+
+## Migration scope and document backups
+
+Upgrade directly to 3.3.0 from either build of 3.2.0 or earlier versions. If you updated only the protocol, choose full migration to include previously skipped documents. Preserve 3.2 annotations, existing review fields and prior backups. Skip the backup choice when no documents qualify.
+
+Show the upgrade diff and affected document count. Offer clickable choices, or numbered choices if unavailable.
+1. Upgrade the protocol only and leave project history untouched.
+2. Full migration.
+3. Cancel.
+Only if the user selects full migration and documents need adapting, ask separately about document backups.
+1. Keep backups (recommended default).
+2. Remove only document backups created by this run after verification succeeds.
+Preserve earlier and unrelated backups. Preview the selected options again and apply the same source, scope and policy after confirmation.
+If the candidate scripts lack these options, explain the limitation and stop. Do not manually delete backups.
+
+`update.py` and `collab.py generate` share these options. Use `--documents protocol` without a backup option for protocol only. Use `--documents full` with `--document-backups keep` or `--document-backups discard` for full migration. The CLI is noninteractive and defaults to full migration with backups retained. Cancel by skipping the write. Use identical options for preview and application, toggling only `--apply` or `--dry-run`. Check both scripts with `--help`. If the installed updater lacks these options, run from a verified candidate directory supporting them.
+
+Document adaptation runs only on upgrade from before 3.3.0. After protocol-only upgrade, same-version generation will not migrate skipped documents. Full preview shows the count, diffs and which backups will be kept, reused or removed after verification. Skip the backup question when no documents qualify. Discard still writes backups, reads back documents and backups and checks the protocol and vendored copy. Roll back on verification failure. After success remove only document backups created by this run with unchanged identity and contents. Preserve pre-existing matching backups, other backups and leftovers from interrupted runs. Report cleanup failures by path and never delete in bulk. Projects needing translation and stamp must retain backups.
 
 ## Existing document acceptance
 
-For upgrades from before 3.2.0, use the 3.1.0 protocol as the reference and inspect the diffs and backup plan in section 12 of the generation guide. Review each flagged item, especially independent evidence for past tests, project-specific requirements and ambiguous references. Record paths, original lines and reasons. Compare results with backups and preview again to check for duplicate notes. The check command verifies protocol integrity only and cannot establish independence of historical tests. Backups may contain private content. Never commit them automatically. Before restoring individual confirmed files, check the corresponding backup digest and subsequent manual edits.
+For upgrades from before 3.3.0, use the 3.1.0 protocol as the reference and inspect the diffs and backup plan in section 12 of the generation guide. Review each flagged item, especially independent evidence for past tests, project-specific requirements and ambiguous references. Record paths, original lines and reasons. Compare results with the preview and any retained backups and preview again to check for duplicate notes. The check command verifies protocol integrity only and cannot establish independence of historical tests. Backups may contain private content. Never commit them automatically. Before restoring individual confirmed files, check the corresponding backup digest and subsequent manual edits.
+
+Older updaters can query with `--latest`. Neither 3.2.0 build accepts the new flags. From a verified 3.3.0 candidate directory preview with `python3 scripts/update.py --source . --project "$PROJECT" --project-only --documents full`, then add the chosen backup option and preview again.

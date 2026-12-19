@@ -40,7 +40,7 @@ Run `python3 <this skill>/scripts/collab.py <command> ...`. All commands accept 
 | --- | --- |
 | `probe --project <root>` | Report manifest evidence, suggestions and warnings per module without reading settings or running scripts |
 | `draft [--project <root>] --preset solo\|dev-test\|team --lang <lang> [--set key=value ...]` | Prints a draft config (JSON) for confirming key choices |
-| `generate --project <project root> [--config <file>] [--existing merge\|overwrite] [--dry-run] [--migrate-vendor none\|shared] [--replace-vendor] [--force] [--prune]` | Renders AGENTS.md, the protocol docs, shims, and the vendored copy. Without `--config` it reads `.collab/settings.json` |
+| `generate --project <project root> [--config <file>] [--existing merge\|overwrite] [--dry-run] [--migrate-vendor none\|shared] [--documents protocol\|full] [--document-backups keep\|discard] [--replace-vendor] [--force] [--prune]` | Renders AGENTS.md, the protocol docs, shims, and the vendored copy. Without `--config` it reads `.collab/settings.json` |
 | `check --project <project root>` | Audits the installed protocol; changes nothing |
 | `stamp --project <project root> [files]` | Refreshes translated content hashes while preserving the original config digest |
 
@@ -90,7 +90,23 @@ Read `AGENTS.md` at the target project root:
 
 ## Upgrade
 
-- When upgrading from before 3.2.0, also preview project document diffs, backup paths and review items. Follow the upgrade guide to distinguish current instructions from historical records. Inspect changed files and report unverified evidence. Only during upgrade, adapt existing documents as specified in the generation guide and write backups under .collab/backups/docs-3.2/.
+Upgrade directly to 3.3.0 from either build of 3.2.0 or earlier versions. If you updated only the protocol, choose full migration to include previously skipped documents. Preserve 3.2 annotations, existing review fields and prior backups. Skip the backup choice when no documents qualify.
+
+Ask in this order. Wait for each decision and reuse choices already given.
+
+Show the upgrade diff and affected document count. Offer clickable choices, or numbered choices if unavailable.
+1. Upgrade the protocol only and leave project history untouched.
+2. Full migration.
+3. Cancel.
+Only if the user selects full migration and documents need adapting, ask separately about document backups.
+1. Keep backups (recommended default).
+2. Remove only document backups created by this run after verification succeeds.
+Preserve earlier and unrelated backups. Preview the selected options again and apply the same source, scope and policy after confirmation.
+If the candidate scripts lack these options, explain the limitation and stop. Do not manually delete backups.
+
+`update.py` and `collab.py generate` share these options. Use `--documents protocol` without a backup option for protocol only. Use `--documents full` with `--document-backups keep` or `--document-backups discard` for full migration. The CLI is noninteractive and defaults to full migration with backups retained. Cancel by skipping the write. Use identical options for preview and application, toggling only `--apply` or `--dry-run`. Check both scripts with `--help`. If the installed updater lacks these options, run from a verified candidate directory supporting them.
+
+- When upgrading from before 3.3.0, also preview project document diffs, backup paths and review items. Follow the upgrade guide to distinguish current instructions from historical records. Inspect changed files and report unverified evidence. Only during upgrade, adapt existing documents as specified in the generation guide and write backups under .collab/backups/docs-3.3/.
 
 - If `check` reports an interrupted migration or pending cleanup, follow [recovery after interruption](references/upgrade.md#recovery-after-interruption). Preserve both sources and project notes until verified.
 

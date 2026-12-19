@@ -164,7 +164,7 @@ def installation(path, project=None, vendor=None):
     return 'project copy' if project in target.parents else 'shared copy'
 
 
-def install(name, source, dest, manifest, keep_backup=False):
+def install(name, source, dest, manifest, keep_backup=False, verify=None):
     if identity(source) != name or (dest.exists() and identity(dest) != name):
         raise UpdateError(f'refusing to replace a different skill or unrecognized directory: {dest}', 2)
     if installation(dest) in ('symlink', 'checkout'):
@@ -185,7 +185,13 @@ def install(name, source, dest, manifest, keep_backup=False):
             dest.rename(backup)
         try:
             stage.rename(dest)
-        except OSError:
+            if verify:
+                try:
+                    verify()
+                except Exception:
+                    dest.rename(stage)
+                    raise
+        except Exception:
             if backup.exists():
                 backup.rename(dest)
             raise

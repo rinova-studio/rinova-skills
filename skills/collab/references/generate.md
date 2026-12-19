@@ -6,7 +6,7 @@ This document explains how the "Collaboration config" becomes the target project
 
 `scripts/collab.py` implements these rules; use it whenever Python 3.8+ is available. This document is its specification, and the procedure to follow by hand when Python is not available.
 
-Protocol version: **3.2.0**
+Protocol version: **3.3.0**
 
 ## 1. Which template set
 
@@ -227,9 +227,15 @@ Always include the core user decision rule before the starting steps in AGENTS.m
 
 ## 12. Upgrade existing project documents
 
-Run once before publishing the receipt and entry when migrating YAML or upgrading an entry older than 3.2.0. Ordinary generation leaves project documents alone. Inspect the root README and UTF-8 Markdown up to 256 KiB each under the documentation root and enabled module documentation directories. Skip protocol, nested project, symlink, example and template paths. Exclude fenced and indented code, quotes, comments and front matter. Report oversized or undecodable documents for review.
+Upgrade directly to 3.3.0 from either build of 3.2.0 or earlier versions. If you updated only the protocol, choose full migration to include previously skipped documents. Preserve 3.2 annotations, existing review fields and prior backups. Skip the backup choice when no documents qualify.
+
+For full migration run once before publishing the receipt and entry when migrating YAML or upgrading an entry older than 3.3.0. Ordinary generation leaves project documents alone. Inspect the root README and UTF-8 Markdown up to 256 KiB each under the documentation root and enabled module documentation directories. Skip protocol, nested project, symlink, example and template paths. Exclude fenced and indented code, quotes, comments and front matter. Report oversized or undecodable documents for review.
 
 - In standard current guides and explicitly active milestone tasks, redirect clear instructions to edit or consult the AGENTS.md collaboration config to .collab/settings.json. Add reviewer and independent evidence to report fields in test cases. Leave project-specific mockup requirements for review.
-- Preserve logs, decisions and milestones with closed or unknown status. Append Collab 3.2 notes with original line numbers for legacy settings, mandatory mockups or independent acceptance claims. Role switching by one AI is self-check only.
+- Preserve logs, decisions and milestones with closed or unknown status. Append Collab 3.3 notes with original line numbers for legacy settings, mandatory mockups or independent acceptance claims. Role switching by one AI is self-check only.
 - In old test reports label same-session rounds as self-checks. Preserve qualifications, outcomes and coverage. Mark reviewer and independent evidence as unverified. Preserve existing review fields or unclear modes and flag them for review. See scripts/document_upgrade.py for matching rules. When working manually only adapt clear matches.
-- Preview per-file diffs and review line numbers without writing. Before applying, back up original bytes at .collab/backups/docs-3.2/<SHA-256>/<relative path>.bak. Reuse identical backups and stop on conflicts. Roll back backups and document writes with generation. Retry interrupted upgrades as usual, skipping annotated records.
+- Preview per-file diffs and review line numbers without writing. Before applying, back up original bytes at .collab/backups/docs-3.3/<SHA-256>/<relative path>.bak. Reuse identical backups and stop on conflicts. Roll back backups and document writes with generation. Retry interrupted upgrades as usual, skipping annotated records.
+
+`update.py` and `collab.py generate` share these options. Use `--documents protocol` without a backup option for protocol only. Use `--documents full` with `--document-backups keep` or `--document-backups discard` for full migration. The CLI is noninteractive and defaults to full migration with backups retained. Cancel by skipping the write. Use identical options for preview and application, toggling only `--apply` or `--dry-run`. Check both scripts with `--help`. If the installed updater lacks these options, run from a verified candidate directory supporting them.
+
+Document adaptation runs only on upgrade from before 3.3.0. After protocol-only upgrade, same-version generation will not migrate skipped documents. Full preview shows the count, diffs and which backups will be kept, reused or removed after verification. Skip the backup question when no documents qualify. Discard still writes backups, reads back documents and backups and checks the protocol and vendored copy. Roll back on verification failure. After success remove only document backups created by this run with unchanged identity and contents. Preserve pre-existing matching backups, other backups and leftovers from interrupted runs. Report cleanup failures by path and never delete in bulk. Projects needing translation and stamp must retain backups.

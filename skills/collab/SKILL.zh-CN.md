@@ -35,7 +35,7 @@
 | --- | --- |
 | `probe --project <项目根目录>` | 只读输出各模块清单证据、建议和警告，不读项目设置，不运行脚本 |
 | `draft [--project <root>] --preset solo\|dev-test\|team --lang <语言> [--set key=value ...]` | 输出配置草稿（JSON），补全后向用户确认关键选择 |
-| `generate --project <项目根目录> [--config <文件>] [--existing merge\|overwrite] [--dry-run] [--migrate-vendor none\|shared] [--replace-vendor] [--force] [--prune]` | 生成 AGENTS.md、协议细则、shim 和 skill 副本。不带 `--config` 时读取 `.collab/settings.json` |
+| `generate --project <项目根目录> [--config <文件>] [--existing merge\|overwrite] [--dry-run] [--migrate-vendor none\|shared] [--documents protocol\|full] [--document-backups keep\|discard] [--replace-vendor] [--force] [--prune]` | 生成 AGENTS.md、协议细则、shim 和 skill 副本。不带 `--config` 时读取 `.collab/settings.json` |
 | `check --project <项目根目录>` | 体检已安装的协议，不做任何修改 |
 | `stamp --project <项目根目录> [文件]` | 翻译后重算正文哈希，保留生成时的配置摘要 |
 
@@ -85,7 +85,23 @@
 
 ## 升级
 
-- 从 3.2.0 之前的版本升级时，同时预览已有项目文档的差异、备份路径和 review 项。按升级指南核对现行指引与历史记录，应用后逐份检查并报告待核实证据。仅升级时允许按生成规范适配已有文档并写入 .collab/backups/docs-3.2/。
+3.3.0 支持从两个发布批次的 3.2.0 及更早版本直接升级。若此前只更新了协议，可选完整迁移补齐遗漏的文档。保留 3.2 的历史说明、已有复核字段及原备份。没有待适配文档时跳过备份选择。
+
+按以下顺序向用户提问。每一步等待明确选择，已明确的决定不重复询问。
+
+先展示升级差异和待适配文档数量。用可点击选项让用户选择范围，环境不支持时用编号。
+1. 只升级现行协议，保留项目历史文档原样。
+2. 完整迁移。
+3. 取消。
+仅当用户选完整迁移且有文档需要适配时，再单独让用户选择文档备份策略。
+1. 保留备份（默认推荐）。
+2. 验证成功后不保留本次新建的文档备份。
+不要清理已有备份或其他类型的备份。按选择重新预览，确认后用相同来源、范围和策略应用。
+若候选脚本不支持这些选项，请说明限制并停止，不要自行删除备份。
+
+`update.py` 和 `collab.py generate` 共用以下选项。只升级协议用 `--documents protocol`，不传备份参数。完整迁移用 `--documents full`，另选 `--document-backups keep` 或 `--document-backups discard`。命令行不弹窗，省略参数时默认完整迁移并保留备份。取消时不执行写入。预览和执行使用相同的选项，仅切换 `--apply` 或 `--dry-run`。先检查两份脚本的 `--help`，旧安装器不支持时从已核实且支持选项的候选目录运行。
+
+- 从 3.3.0 之前的版本升级时，同时预览已有项目文档的差异、备份路径和 review 项。按升级指南核对现行指引与历史记录，应用后逐份检查并报告待核实证据。仅升级时允许按生成规范适配已有文档并写入 .collab/backups/docs-3.3/。
 
 - `check` 提示迁移中断或待清理文件时，按[中断后恢复](references/upgrade.zh-CN.md#中断后恢复)操作。核实前保留两份来源和项目补充。
 

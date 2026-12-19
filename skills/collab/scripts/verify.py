@@ -377,6 +377,79 @@ def scenarios(base):
     _write(entry, original)
     expect('migration preview wrote files', run('generate', '--project', p, '--dry-run')[0] == 0
            and collab.inventory(p) == before)
+    # The updater must forward the same scope and policy to preview and apply.
+    for policy in ('protocol', 'keep', 'discard', 'empty'):
+        consumer = fresh('updater-documents-' + policy)
+        if policy == 'empty':
+            _write(consumer / 'AGENTS.md', original)
+        else:
+            shutil.copytree(p, consumer, dirs_exist_ok=True)
+        cmd = [sys.executable, '-B', str(ROOT / 'scripts/update.py'), '--source', str(ROOT),
+               '--project', str(consumer), '--project-only', '--documents',
+               'protocol' if policy == 'protocol' else 'full']
+        if policy in ('keep', 'discard'):
+            cmd += ['--document-backups', policy]
+        snapshot = collab.inventory(consumer)
+        for apply in (False, True):
+            proc = subprocess.run(cmd + (['--apply'] if apply else []), stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True)
+            label = {'protocol': 'documents: protocol only', 'empty': 'affected=0'}.get(
+                policy, 'document backups: ' + policy)
+            expect('updater document choice lost', proc.returncode == 0 and label in proc.stdout
+                   and (policy != 'empty' or 'document backups:' not in proc.stdout), proc.stdout)
+            if not apply:
+                expect('preview changed consumer', collab.inventory(consumer) == snapshot)
+        expect('wrong updater retention', len(list(consumer.rglob('*.bak'))) == (3 if policy == 'keep' else 0))
+        if policy != 'empty':
+            expect('wrong updater scope', ((consumer / 'README.md').read_bytes() == raw_guide) == (policy == 'protocol'))
+
+    # Separate protocol scope from backup retention. Test both CLI paths.
+    protocol = fresh('protocol-only')
+    shutil.copytree(p, protocol, dirs_exist_ok=True)
+    args = ('generate', '--project', protocol, '--documents', 'protocol')
+    expect('protocol accepted document cleanup', run(*args, '--document-backups', 'discard')[0] == 2)
+    code, log = run(*args)
+    expect('protocol-only changed project documents', code == 0 and 'protocol only' in log
+           and (protocol / 'README.md').read_bytes() == raw_guide
+           and not (protocol / '.collab/backups').exists() and run('check', '--project', protocol)[0] == 0, log)
+
+    temporary = fresh('discard-after-check')
+    shutil.copytree(p, temporary, dirs_exist_ok=True)
+    temp_entry = temporary / 'AGENTS.md'
+    vendor_entry = original.replace('vendor:\n', 'vendor: .agents/skills/\n')
+    if vendor_entry == original:
+        vendor_entry = original.replace('```yaml\n', '```yaml\nvendor: .agents/skills/\n')
+    _write(temp_entry, vendor_entry)
+    vendor_dir = temporary / '.agents/skills/collab'
+    collab.install_vendor(vendor_dir)
+    _write(vendor_dir / 'local.md', 'preserve vendor edits')
+    digest = collab.hashlib.sha256(raw_guide).hexdigest()
+    prior = temporary / '.collab/backups/docs-3.3' / digest / 'README.md.bak'
+    prior.parent.mkdir(parents=True)
+    prior.write_bytes(raw_guide)
+    unrelated = _write(temporary / '.collab/backups/old.bak', 'older')
+    snapshot = collab.inventory(temporary)
+    args = ('generate', '--project', temporary, '--documents', 'full', '--document-backups', 'discard',
+            '--replace-vendor')
+    code, log = run(*args, '--dry-run')
+    expect('incorrect discard preview', code == 0 and 'reuse and preserve' in log
+           and 'remove after verification' in log and 'affected=3' in log and collab.inventory(temporary) == snapshot, log)
+
+    def reject_check(a):
+        expect('cleaned before verification', len(list(temporary.rglob('*.bak'))) == 4)
+        return 1
+
+    with mock.patch.object(collab, 'cmd_check', reject_check):
+        code, log = run(*args)
+    expect('failed verification did not restore vendor and documents', code == 1 and 'rolled back' in log
+           and collab.inventory(temporary) == snapshot, log)
+    code, log = run(*args)
+    expect('discard removed older or unrelated backup', code == 0 and prior.read_bytes() == raw_guide
+           and unrelated.read_text() == 'older' and len(list(temporary.rglob('*.bak'))) == 2
+           and log.count('removed verified document backup') == 2
+           and list(vendor_dir.parent.glob('.collab-backup-*/local.md')), log)
+    snapshot = collab.inventory(temporary)
+    expect('repeat discarded existing files', run(*args)[0] == 0 and collab.inventory(temporary) == snapshot)
     saved_write = collab.write
 
     def fail_entry(path, text):
@@ -410,12 +483,46 @@ def scenarios(base):
     expect('document backup lost', len(backups) == 3 and raw_guide in [f.read_bytes() for f in backups])
     migrated = collab.inventory(p)
     expect('document upgrade repeated', run('generate', '--project', p)[0] == 0 and collab.inventory(p) == migrated)
+    # Both published 3.2 builds share a version but have different source URLs.
+    for build in ('initial', 'reissue'):
+        for skipped in (True, False):
+            consumer = fresh(f'docs-320-{build}-{skipped}')
+            shutil.copytree(p, consumer, dirs_exist_ok=True)
+            agents32 = consumer / 'AGENTS.md'
+            text32 = collab.read(entry).replace(f'generated {collab.VERSION}', 'generated 3.2.0')
+            if build == 'initial':
+                text32 = text32.replace(collab.SOURCE, 'https://example.org/previous-source')
+            _write(agents32, text32)
+            settings32 = consumer / collab.SETTINGS
+            _write(settings32, collab.read(settings32).replace(f'"{collab.VERSION}"', '"3.2.0"'))
+            previous = consumer / '.collab/backups/docs-3.2'
+            (consumer / '.collab/backups/docs-3.3').rename(previous)
+            old_files = collab.inventory(previous)
+            prior_task = consumer / task.relative_to(p)
+            _write(prior_task, prior_task.read_text().replace('docs-3.3', 'docs-3.2').replace('Collab 3.3', 'Collab 3.2'))
+            existing = prior_task.read_bytes()
+            if skipped:
+                (consumer / 'README.md').write_bytes(raw_guide)
+            args = ('generate', '--project', consumer, '--documents', 'full')
+            snap = collab.inventory(consumer)
+            code, log = run(*args, '--dry-run')
+            expect('3.2 preview scope incorrect', code == 0 and f'affected={int(skipped)}' in log
+                   and ('document backups:' in log) == skipped and collab.inventory(consumer) == snap, log)
+            code, log = run(*args)
+            expect('3.2 migration rewrote history or missed guidance', code == 0
+                   and (consumer / 'README.md').read_bytes() == guide.read_bytes()
+                   and prior_task.read_bytes() == existing and collab.inventory(previous) == old_files
+                   and (consumer / report.relative_to(p)).read_bytes() == report.read_bytes()
+                   and len(list((consumer / '.collab/backups/docs-3.3').rglob('*.bak'))) == int(skipped)
+                   and run('check', '--project', consumer)[0] == 0, log)
+            snap = collab.inventory(consumer)
+            expect('3.3 repeat changed files', run(*args)[0] == 0 and collab.inventory(consumer) == snap)
     # A 3.1.0 consumer already stores JSON. Active tasks differ from closed records.
     older = fresh('docs-310')
     shutil.copytree(p, older, dirs_exist_ok=True)
-    _write(older / 'AGENTS.md', collab.read(entry).replace('generated 3.2.0', 'generated 3.1.0'))
+    _write(older / 'AGENTS.md', collab.read(entry).replace('generated 3.3.0', 'generated 3.1.0'))
     settings310 = older / collab.SETTINGS
-    _write(settings310, collab.read(settings310).replace('"3.2.0"', '"3.1.0"'))
+    _write(settings310, collab.read(settings310).replace('"3.3.0"', '"3.1.0"'))
     active = older / 'docs/milestones/01'
     _write(active / 'README.md', '# Active\n- Status: in progress\n')
     _write(active / 'tasks.md', 'Edit AGENTS.md collaboration config\nCustom requirement: must provide a visual mockup\n')
@@ -841,6 +948,11 @@ def scenarios(base):
         fail('no tags silently accepted')
     except collab.CollabError:
         pass
+
+    published = refs + '\n' + 'b' * 40 + '\trefs/tags/collab/v3.2.0'
+    candidate = published + '\n' + 'c' * 40 + '\trefs/tags/collab/v3.3.0'
+    expect('3.2 client cannot discover stable 3.3', shared.release('collab', candidate)[0] == 'collab/v3.3.0'
+           and shared.vt(shared.tag_version('collab', shared.release('collab', candidate)[0])) > shared.vt('3.2.0'))
 
     # Use a disposable consumer. Verify the two layers together and keep the real skill untouched.
     p = fresh('s-update')

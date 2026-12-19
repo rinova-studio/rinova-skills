@@ -43,11 +43,23 @@
 
 ### 已有项目：升级 Collab 和项目协议
 
+3.3.0 支持从两个发布批次的 3.2.0 及更早版本直接升级。若此前只更新了协议，可选完整迁移补齐遗漏的文档。保留 3.2 的历史说明、已有复核字段及原备份。没有待适配文档时跳过备份选择。
+
 ```text
 请升级当前项目使用的 Collab 和项目协作协议。保留个人安装。
 先确认实际使用的 Skill 路径、安装方式和项目协议版本。
 从 https://github.com/rinova-studio/rinova-skills 查询最新的 collab/vX.Y.Z 正式标签。
 先预览并列出版本变化、受影响的文件、新配置默认值及本地修改，等我确认后再应用同一标签。
+先展示升级差异和待适配文档数量。用可点击选项让我选择范围，环境不支持时用编号。
+1. 只升级现行协议，保留项目历史文档原样。
+2. 完整迁移。
+3. 取消。
+仅当我选完整迁移且有文档需要适配时，再单独让我选择文档备份策略。
+1. 保留备份（默认推荐）。
+2. 验证成功后不保留本次新建的文档备份。
+不要清理已有备份或其他类型的备份。按选择重新预览，确认后用相同来源、范围和策略应用。
+仅升级协议用 --documents protocol，完整迁移用 --documents full 并按选择加 --document-backups keep 或 discard。
+若候选脚本不支持这些选项，请说明限制并停止，不要自行删除备份。
 保留现有配置和项目补充；遇到手改冲突、缺少副本清单或需要重新翻译时，先说明再处理。
 完成后运行 check，分别报告 Skill 和项目协议的版本及未解决的问题。不要提交或推送。
 ```
@@ -69,6 +81,8 @@ cp -R skills/collab "$HOME/.agents/skills/"
 SKILL="$HOME/.agents/skills/collab"
 python3 "$SKILL/scripts/update.py" --project . --project-only
 ```
+
+`update.py` 和 `collab.py generate` 共用以下选项。只升级协议用 `--documents protocol`，不传备份参数。完整迁移用 `--documents full`，另选 `--document-backups keep` 或 `--document-backups discard`。命令行不弹窗，省略参数时默认完整迁移并保留备份。取消时不执行写入。预览和执行使用相同的选项，仅切换 `--apply` 或 `--dry-run`。先检查两份脚本的 `--help`，旧安装器不支持时从已核实且支持选项的候选目录运行。
 
 将下方的 `collab/vX.Y.Z` 换成刚才确认的完整标签，再执行升级。
 

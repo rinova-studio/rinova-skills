@@ -6,7 +6,8 @@ from advisories import PAST, REFERENCE
 
 GUIDES = set('readme requirements design-spec api-contract architecture test-cases tasks decisions '
              '需求文档 设计规范 接口契约 架构设计 测试用例 开发任务 决策记录'.split())
-MARK = '<!-- collab:docs-3.2 -->'
+MARK = '<!-- collab:docs-3.3 -->'
+MIGRATED = ('<!-- collab:docs-3.2 -->', MARK)
 CONFIG = re.compile(r'(?:`AGENTS\.md`|AGENTS\.md)(?:\s*中的?)?\s*'
                     r'(?:「协作配置」|“协作配置”|协作配置|配置块|["“]?collaboration config(?:uration)?["”]?)', re.I)
 MODE = re.compile(r'^- (?:验收方式：\s*|Acceptance mode:\s*)(.*)', re.I)
@@ -149,7 +150,7 @@ def adapt(text, stem, parts, review, active):
             review(i, 'confirm project-specific design requirement')
     if notes:
         # References use original line numbers in the byte-for-byte backup.
-        lines.append(nl + nl + MARK + nl + '### Collab 3.2' + nl + nl)
+        lines.append(nl + nl + MARK + nl + '### Collab 3.3' + nl + nl)
         for i, note in notes:
             lines.append(f'- L{i+1} · {note}{nl}')
     return ''.join(lines)
@@ -174,7 +175,7 @@ def plan(project, cfg, boundary):
         except UnicodeDecodeError:
             print(f'review {rel}: not UTF-8')
             continue
-        if MARK in before or '\0' in before or re.match(r'<!-- .*?collab \d+\.', before):
+        if any(marker in before for marker in MIGRATED) or '\0' in before or re.match(r'<!-- .*?collab \d+\.', before):
             continue
 
         def review(i, reason):
