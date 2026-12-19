@@ -15,7 +15,7 @@ The table assigns ownership. See General rules for limited sync edits. Document 
 | PM | Gathers requirements; writes business rules, interaction flows, and acceptance criteria; nothing at the code level | `requirements.md`, `product/`<!-- @if milestones --> (root and milestones)<!-- @end -->, `logs/product/` |
 <!-- @end -->
 <!-- @if role.design -->
-| Designer | Designs the UI and interactions and **delivers mockups for new UI, significant visual changes or explicit requests** (SVG, or an HTML demo that opens directly) | `design-spec.md`, `design/`<!-- @if milestones --> (root and milestones)<!-- @end -->, `logs/design/` |
+| Designer | Decides when to clarify or explore, designs UI and interactions, and checks agreed criteria | `design-spec.md`, `design/`<!-- @if milestones --> (root and milestones)<!-- @end -->, `logs/design/` |
 <!-- @end -->
 <!-- @if role.develop -->
 | Developer | Breaks down tasks and implements features<!-- @if test.unit -->; writes unit tests<!-- @end --><!-- @if !role.test && test.e2e -->; writes E2E tests<!-- @end --><!-- @if role.test && !test.self_check -->; **does not run tests or do test acceptance**<!-- @end --><!-- @if test.self_check -->; may run affected existing and new unit tests as a self-check, but does no test acceptance<!-- @end --> | Code, `README.md`, `api-contract.md`, `architecture.md`, `develop/`<!-- @if milestones --> (root and milestones), `milestones/README.md`, milestone `README.md`, `tasks.md`, `decisions.md`<!-- @end --><!-- @if test.unit -->, unit test files<!-- @end --><!-- @if !role.test && test.e2e -->, E2E scripts<!-- @end -->, `logs/develop/` |
@@ -43,7 +43,7 @@ The split for unit tests: **the Developer writes them and may run affected exist
 | PM | {{next.product}} | `requirements.md` (with acceptance criteria) |
 <!-- @end -->
 <!-- @if role.design -->
-| Designer | {{next.design}} | Optional mockups and `design-spec.md` |
+| Designer | {{next.design}} | Agreed design deliverables, results and limitations. If human review is required, obtain approval before handoff |
 <!-- @end -->
 <!-- @if role.develop -->
 | Developer | {{next.develop}} | Developer log: changed files<!-- @if has.checks -->, developer check results<!-- @end --><!-- @if test.self_check -->, self-check results<!-- @end --><!-- @if !role.test && test.any -->, test results<!-- @end --> |

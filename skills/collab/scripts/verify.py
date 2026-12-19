@@ -49,6 +49,12 @@ FIXTURES = {
         'test.kind': 'unit', 'test.unit_location': '与源码同目录 `*.test.ts`',
         'test.unit_cmd': 'pnpm vitest related --run', 'test.unit_full_cmd': 'pnpm test',
         'check.lint': 'pnpm eslint', 'check.type': 'pnpm tsc --noEmit', 'check.build': 'pnpm build'},
+    'zh-direct-design': {
+        'lang.comm': '简体中文', 'lang.doc': 'zh-CN', 'roles': ['design', 'develop'],
+        'relay': 'auto', 'milestones': False, 'test.kind': 'none'},
+    'en-design-only': {
+        'lang.comm': 'English', 'lang.doc': 'en', 'roles': ['design'],
+        'relay': 'ask', 'milestones': False, 'test.kind': 'none'},
     'en-solo': {
         'lang.comm': 'English', 'lang.doc': 'en', **collab.PRESETS['solo'],
         'test.kind': 'unit', 'test.unit_location': 'tests/', 'test.unit_cmd': 'pytest'},
@@ -271,7 +277,25 @@ def check_fixture(name, fx, out):
                 fail(f'{name}: stale wording "{pat}" in {rel}')
     # Check intended behavior independently of the renderer's condition table.
     rules = '\n'.join(text.split('<!-- collab:state BEGIN')[0] for text in files.values())
+    design_rules = (['界面或交互设计 → 设计', '用户可直接提出设计需求', '返工成本和授权范围', '不重复询问',
+                     '只问会改变方案的必要问题', '可比较的方案', '确认方向后再细化', '组件状态',
+                     '选定方向不等于批准交付', '自动接力也须等待', '未要求时不追加审批',
+                     '可选示例', '不设默认数量', '若要求人工审核，获批后再交接'] if loc == 'zh-CN' else
+                    ['UI or interaction design → Designer', 'Users can request design work directly',
+                     'cost of rework and scope of authority', 'Do not reopen settled questions',
+                     'ask only what could change the solution', 'compare how alternatives', 'Confirm direction',
+                     'component states', 'Choosing a direction does not approve delivery', 'even under automatic relay',
+                     'Otherwise add no approval step', 'Optional example', 'no default count',
+                     'If human review is required, obtain approval before handoff'])
+    for phrase in design_rules:
+        if (phrase in rules) != ('design' in roles):
+            fail(f'{name}: inconsistent design rule {phrase!r}')
+    via_product = '可由产品交接' if loc == 'zh-CN' else 'through a PM handoff'
+    if (via_product in rules) != ({'product', 'design'} <= set(roles)):
+        fail(f'{name}: unexpected product handoff requirement')
     required = {
+        'zh-direct-design': ['交给开发', '直接以下一个角色继续'],
+        'en-design-only': ['handoff to the user'],
         'en-solo': ['0/2', '2/2', 'Auto-commit', 'git diff --cached', 'For a single role', 'read-only'],
         'zh-handoff': ['不执行任何测试', '直接以下一个角色继续', '下游尚未开始的验收不阻止',
                        '本角色必要验证受阻', '发现缺陷本身不阻止交接',
@@ -520,9 +544,9 @@ def scenarios(base):
     # A 3.1.0 consumer already stores JSON. Active tasks differ from closed records.
     older = fresh('docs-310')
     shutil.copytree(p, older, dirs_exist_ok=True)
-    _write(older / 'AGENTS.md', collab.read(entry).replace('generated 3.3.0', 'generated 3.1.0'))
+    _write(older / 'AGENTS.md', collab.read(entry).replace(f'generated {collab.VERSION}', 'generated 3.1.0'))
     settings310 = older / collab.SETTINGS
-    _write(settings310, collab.read(settings310).replace('"3.3.0"', '"3.1.0"'))
+    _write(settings310, collab.read(settings310).replace(f'"{collab.VERSION}"', '"3.1.0"'))
     active = older / 'docs/milestones/01'
     _write(active / 'README.md', '# Active\n- Status: in progress\n')
     _write(active / 'tasks.md', 'Edit AGENTS.md collaboration config\nCustom requirement: must provide a visual mockup\n')

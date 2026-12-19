@@ -6,7 +6,7 @@ This document explains how the "Collaboration config" becomes the target project
 
 `scripts/collab.py` implements these rules; use it whenever Python 3.8+ is available. This document is its specification, and the procedure to follow by hand when Python is not available.
 
-Protocol version: **3.3.0**
+Protocol version: **3.4.0**
 
 ## 1. Which template set
 
@@ -99,7 +99,7 @@ Enable `engineering` for any selected engineering preset role. Nonempty `role_sp
 
 | `{{roles.list}}` | selected roles in chain order joined by 「、」; role names 产品、设计、开发、测试 | joined by `, `; role names PM, Designer, Developer, Tester |
 | `{{roles.chain}}` | selected roles joined by ` → `; a single role is just its name | same |
-| `{{roles.infer}}` | only the selected roles, joined by 「；」: 写需求 → 产品；出视觉稿 → 设计；改代码、写单测 → 开发；执行测试、写 E2E、出报告 → 测试 | joined by `; `: writing requirements → PM; producing mockups → Designer; changing code or writing unit tests → Developer; running tests, writing E2E or test reports → Tester |
+| `{{roles.infer}}` | only the selected roles, joined by 「；」: 写需求 → 产品；界面或交互设计 → 设计；改代码、写单测 → 开发；执行测试、写 E2E、出报告 → 测试 | joined by `; `: writing requirements → PM; UI or interaction design → Designer; changing code or writing unit tests → Developer; running tests, writing E2E or test reports → Tester |
 | `{{next.product}}` / `{{next.design}}` / `{{next.develop}}` | the next role in the chain; 「用户」 if there is none | the next role's name prefixed with `the`, e.g. `the Designer`; `the user` if there is none |
 | `{{owner.readme}}` | 「开发」 if the Developer is selected, otherwise the first role in the chain | same, with English role names |
 | `{{roles.dirs}}` | log directories of the selected roles joined by 「、」, e.g. 「`develop`（开发）、`test`（测试）」 | joined by `, `, e.g. `` `develop` (Developer), `test` (Tester) `` |
@@ -239,3 +239,7 @@ For full migration run once before publishing the receipt and entry when migrati
 `update.py` and `collab.py generate` share these options. Use `--documents protocol` without a backup option for protocol only. Use `--documents full` with `--document-backups keep` or `--document-backups discard` for full migration. The CLI is noninteractive and defaults to full migration with backups retained. Cancel by skipping the write. Use identical options for preview and application, toggling only `--apply` or `--dry-run`. Check both scripts with `--help`. If the installed updater lacks these options, run from a verified candidate directory supporting them.
 
 Document adaptation runs only on upgrade from before 3.3.0. After protocol-only upgrade, same-version generation will not migrate skipped documents. Full preview shows the count, diffs and which backups will be kept, reused or removed after verification. Skip the backup question when no documents qualify. Discard still writes backups, reads back documents and backups and checks the protocol and vendored copy. Roll back on verification failure. After success remove only document backups created by this run with unchanged identity and contents. Preserve pre-existing matching backups, other backups and leftovers from interrupted runs. Report cleanup failures by path and never delete in bulk. Projects needing translation and stamp must retain backups.
+
+## 13. Design decisions
+
+Render design judgment and handoff requirements only for `role.design`. Accept direct user requests and, when enabled, PM handoffs. Use direction, existing guidelines, authority, risk and rework cost to decide whether to proceed or clarify. Explore only when useful. Distinguish direction selection from delivery acceptance. Required human review blocks even automatic relay until approved. Otherwise add no approval step. Projects choose option count, preview format, documents and reviewers. The demo process is illustrative only. Add no settings or persistent preferences and preserve write scopes, required reviews and role switching rules.

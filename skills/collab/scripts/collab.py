@@ -28,7 +28,7 @@ import skill_update as shared  # noqa: E402
 from discovery import discover, probe  # noqa: E402
 from advisories import hints  # noqa: E402
 
-VERSION = '3.3.0'
+VERSION = '3.4.0'
 SOURCE = 'https://github.com/rinova-studio/rinova-skills'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TPL = ROOT / 'templates'
@@ -499,9 +499,9 @@ def context(cfg, loc):
 
     none = '无' if zh else 'none'
     sep, isep = ('、', '；') if zh else (', ', '; ')
-    infer = ({'product': '写需求 → 产品', 'design': '出视觉稿 → 设计', 'develop': '改代码、写单测 → 开发',
+    infer = ({'product': '写需求 → 产品', 'design': '界面或交互设计 → 设计', 'develop': '改代码、写单测 → 开发',
               'test': '执行测试、写 E2E、出报告 → 测试'} if zh else
-             {'product': 'writing requirements → PM', 'design': 'producing mockups → Designer',
+             {'product': 'writing requirements → PM', 'design': 'UI or interaction design → Designer',
               'develop': 'changing code or writing unit tests → Developer',
               'test': 'running tests, writing E2E or test reports → Tester'})
     infer.update({r: duty + ' → ' + label for r, label, duty, *_ in specs})

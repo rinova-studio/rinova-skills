@@ -54,7 +54,7 @@ See the [milestone README template](templates/milestone-readme.md) for `README.m
    - The PM updates `requirements.md` and `product/`;
 <!-- @end -->
 <!-- @if role.design -->
-   - The Designer updates `design-spec.md` and `design/`;
+   - The Designer updates `design-spec.md` and `design/` as needed;
 <!-- @end -->
 <!-- @if role.develop -->
    - The Developer updates `api-contract.md`, `architecture.md`, `develop/`, and `README.md`;

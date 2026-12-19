@@ -6,7 +6,7 @@
 
 `scripts/collab.py` 实现了这些规则；只要有 Python 3.8+ 就用它。本文件是它的规格说明，也是没有 Python 时手工生成的步骤。
 
-协议版本：**3.3.0**
+协议版本：**3.4.0**
 
 ## 一、选用哪套模板
 
@@ -99,7 +99,7 @@
 
 | `{{roles.list}}` | 选中的角色按链路顺序用「、」连接，角色名：产品、设计、开发、测试 | 用 `, ` 连接，角色名：PM、Designer、Developer、Tester |
 | `{{roles.chain}}` | 选中的角色用 ` → ` 连接；只有一个时就是它本身 | 同左 |
-| `{{roles.infer}}` | 只列选中的角色，用「；」连接：写需求 → 产品；出视觉稿 → 设计；改代码、写单测 → 开发；执行测试、写 E2E、出报告 → 测试 | 用 `; ` 连接：writing requirements → PM; producing mockups → Designer; changing code or writing unit tests → Developer; running tests, writing E2E or test reports → Tester |
+| `{{roles.infer}}` | 只列选中的角色，用「；」连接：写需求 → 产品；界面或交互设计 → 设计；改代码、写单测 → 开发；执行测试、写 E2E、出报告 → 测试 | 用 `; ` 连接：writing requirements → PM; UI or interaction design → Designer; changing code or writing unit tests → Developer; running tests, writing E2E or test reports → Tester |
 | `{{next.product}}` / `{{next.design}}` / `{{next.develop}}` | 链路中该角色的下一位；没有下一位时为「用户」 | 下一位角色名前加 `the`，例如 `the Designer`；没有下一位时为 `the user` |
 | `{{owner.readme}}` | 选了开发时为「开发」，否则为链路中的第一个角色 | 同左（用英文角色名） |
 | `{{roles.dirs}}` | 选中角色的日志目录，用「、」连接，例如「`develop`（开发）、`test`（测试）」 | 用 `, ` 连接，例如 `` `develop` (Developer), `test` (Tester) `` |
@@ -239,3 +239,7 @@ AGENTS.md 由三部分组成，顺序固定：
 `update.py` 和 `collab.py generate` 共用以下选项。只升级协议用 `--documents protocol`，不传备份参数。完整迁移用 `--documents full`，另选 `--document-backups keep` 或 `--document-backups discard`。命令行不弹窗，省略参数时默认完整迁移并保留备份。取消时不执行写入。预览和执行使用相同的选项，仅切换 `--apply` 或 `--dry-run`。先检查两份脚本的 `--help`，旧安装器不支持时从已核实且支持选项的候选目录运行。
 
 仅在从早于 3.3.0 的版本升级时适配文档。选 protocol 后，同版本再次生成不会补做迁移。完整预览列出受影响数量、差异及各备份保留、复用或验证后移除的计划。无适配文件时跳过备份选择。discard 仍先写入备份，回读文档和备份并检查协议与内置副本。验证失败回滚，成功后只移除本次创建且身份和内容未变的文档备份。保留已有同路径备份、其他备份和中断后遗留的备份。清理失败时报告路径，禁止批量删除。需要翻译和 stamp 的项目须保留备份。
+
+## 十三、设计角色判断
+
+仅启用 `role.design` 时生成设计判断和交接要求。用户可直接发起，启用产品时也可由产品交接。结合方向、既有规范、授权、风险和返工成本选择直接推进或澄清。探索按需进行，方向选择和交付验收分开处理。明确要求人工审核时，即使自动接力也要等待批准。未要求时不引入额外审批。项目决定方案数量、预览形式、文档与审核人。演示流程仅为示例，不新增选项、不持久化偏好，不改变写入范围、会审和角色切换规则。

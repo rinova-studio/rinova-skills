@@ -49,7 +49,7 @@ Create things only when needed; **no empty placeholder files or directories**. A
 <!-- @end -->
 <!-- @if role.design -->
 ├── design-spec.md         Current visual and interaction spec             ← Designer
-├── design/                Mockups (*.svg / *.html) and design details     ← Designer
+├── design/                Agreed mockups and design details     ← Designer
 <!-- @end -->
 <!-- @if role.develop -->
 ├── api-contract.md        Current public contract: APIs, params, events, exports  ← Developer

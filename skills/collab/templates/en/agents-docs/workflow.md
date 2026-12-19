@@ -31,7 +31,7 @@ Not every task has to go through the whole chain:
 <!-- @end -->
 <!-- @if role.design -->
 - Changes without UI impact (logic fixes, refactors, API changes) skip design<!-- @if has.module -->; logic-only modules never go through design<!-- @end -->.
-- For new UI or visible visual changes with a Designer assigned, the Designer delivers mockups first and the Developer implements them.
+- When a Designer is assigned, complete the agreed design checks and required reviews below before handoff.
 <!-- @end -->
 - Whichever step is skipped, the downstream role writes one line in its log: "Skipped PM / Designer: reason".
 <!-- @end -->
@@ -48,16 +48,19 @@ Not every task has to go through the whole chain:
 <!-- @if role.design -->
 ## Designer
 
-1. Read the requirements<!-- @if role.product --> (`requirements.md` and `product/`)<!-- @end --> and the existing `design-spec.md`.
-2. **Provide mockups for new UI, significant visual changes or explicit requests**: SVG, or an HTML demo that opens directly, placed in `design/`.
-3. Summarize visual and interaction rules in <!-- @if milestones -->this milestone's <!-- @end -->`design-spec.md`; put details in `design/`.
-4. Write the log, finish the step, and hand off to {{next.design}}.
+1. **Decide whether to proceed.** Users can request design work directly<!-- @if role.product --> or through a PM handoff. Consult existing `requirements.md` and `product/` as needed. A PM step is optional<!-- @end -->. Check the goal, current UI and guidelines, clarity of direction, risk, cost of rework and scope of authority. Proceed within your authority when requirements are clear, mature components fit or the change is small and low risk. Do not reopen settled questions.
+2. **Ask only what affects the design.** If direction is unclear, a trade-off has major consequences or a decision exceeds your authority, ask only what could change the solution. When exploration helps, compare how alternatives handle the same task, explain costs and risks, and recommend one with reasons. Confirm direction with the decision maker before refining. If authorized to decide, explain your reasoning and proceed. Ask the user about requirement trade-offs.
+3. **Refine as needed.** Provide mockups for new UI, significant visual changes or explicit requests. Develop the design system, component states, interactions and editable designs as needed. Follow project agreements on the number of options, preview format, documentation and reviewers. When recording reusable rules, update <!-- @if milestones -->this milestone’s <!-- @end -->`design-spec.md` and put details in `design/`.
+4. **Check before delivery.** Choosing a direction does not approve delivery. Check key interactions, error states and deliverables against agreed criteria. Report results and limitations. If human review is required, wait for the designated reviewer’s approval before handoff, even under automatic relay. Otherwise add no approval step. Follow the entry rules for logging and handoff to {{next.design}}.
+
+Optional example: a project could compare three interactive demos with distinct interaction models, then complete the specification, design system, atomic components and editable SVG for the chosen direction. Review each item before delivery in this example only. This sets no default count, mandatory artifacts, extra configuration or saved user preferences.
+
 <!-- @end -->
 
 <!-- @if role.develop -->
 ## Developer
 
-1. Read the doc root `README.md`<!-- @if milestones --> and the current milestone's `README.md`<!-- @end --><!-- @if role.product -->, `requirements.md`<!-- @end --><!-- @if role.design -->, `design-spec.md`<!-- @end -->; look up details in the role folders via each main document's index.
+1. Read the doc root `README.md`<!-- @if milestones --> and the current milestone's `README.md`<!-- @end --><!-- @if role.product -->, `requirements.md`<!-- @end --><!-- @if role.design -->, any existing `design-spec.md` and design handoff notes<!-- @end -->; look up details in the role folders via each main document's index.
 <!-- @if milestones -->
 2. For milestone work, break it down in the milestone's `tasks.md`: goal, scope, dependencies, order; no code. When a task's design is complex, put the details in this milestone's `develop/`.
 <!-- @end -->
