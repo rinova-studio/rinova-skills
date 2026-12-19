@@ -94,7 +94,7 @@ Enable `engineering` for any selected engineering preset role. Nonempty `role_sp
 | `{{version}}` | protocol version | same |
 | `{{sha}}` | content hash of the generated block (section 7) | same |
 | `{{config_sha}}` | digest of normalized settings (section 7) | same |
-| `{{source}}` | where to get collab: `https://github.com/jove-rina/rinova-skills`; with `vendor`, `<vendor>collab/ · ` followed by that URL | same |
+| `{{source}}` | where to get collab: `https://github.com/rinova-studio/rinova-skills`; with `vendor`, `<vendor>collab/ · ` followed by that URL | same |
 | `{{lang.doc}}` | 简体中文 | `English` for `en`; the language name as configured otherwise |
 
 | `{{roles.list}}` | selected roles in chain order joined by 「、」; role names 产品、设计、开发、测试 | joined by `, `; role names PM, Designer, Developer, Tester |

@@ -20,7 +20,7 @@ Projects keep no skill copy by default. Teams opting into a shared copy use only
 
 ```text
 Set up the Collab protocol for this project.
-Get the latest stable collab/vX.Y.Z tag from https://github.com/jove-rina/rinova-skills.
+Get the latest stable collab/vX.Y.Z tag from https://github.com/rinova-studio/rinova-skills.
 Use only skills/collab from a temporary directory and read SKILL.md. Preserve personal installations.
 If Collab already exists, check its version and local edits before replacing anything.
 Inspect the project structure, existing rules and test commands. Recommend a preset and use English for chat and docs.
@@ -47,7 +47,7 @@ After setup, the AI follows `AGENTS.md` directly. Detailed rules live in `docs/a
 ```text
 Upgrade the Collab skill used by this project and its collaboration protocol. Preserve personal installations.
 Identify the active skill path, installation method and installed protocol version.
-Find the latest stable collab/vX.Y.Z tag at https://github.com/jove-rina/rinova-skills.
+Find the latest stable collab/vX.Y.Z tag at https://github.com/rinova-studio/rinova-skills.
 Preview version changes, affected files, new defaults and local edits. Wait for my approval before applying that exact tag.
 Preserve existing settings and project notes. Flag manual edits, missing inventories or required retranslation before proceeding.
 Run check afterward. Report the skill and protocol versions separately, along with any unresolved issues. Do not commit or push.

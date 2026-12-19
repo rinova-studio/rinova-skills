@@ -94,7 +94,7 @@
 | `{{version}}` | 协议版本 | 同左 |
 | `{{sha}}` | 生成块的内容哈希（见第七节） | 同左 |
 | `{{config_sha}}` | 规范化配置的摘要（见第七节） | 同左 |
-| `{{source}}` | collab 的获取地址：`https://github.com/jove-rina/rinova-skills`；设置了 `vendor` 时为 `<vendor>collab/ · ` 加上这个地址 | 同左 |
+| `{{source}}` | collab 的获取地址：`https://github.com/rinova-studio/rinova-skills`；设置了 `vendor` 时为 `<vendor>collab/ · ` 加上这个地址 | 同左 |
 | `{{lang.doc}}` | 简体中文 | `en` 时为 `English`；其他语言照配置写 |
 
 | `{{roles.list}}` | 选中的角色按链路顺序用「、」连接，角色名：产品、设计、开发、测试 | 用 `, ` 连接，角色名：PM、Designer、Developer、Tester |

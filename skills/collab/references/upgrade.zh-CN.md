@@ -18,7 +18,7 @@ python3 scripts/update.py --project "$PROJECT" --project-only
 python3 scripts/update.py --project "$PROJECT" --project-only --tag collab/v3.0.0 --apply
 ```
 
-把示例标签换成预览选定的标签。脚本从 [官方仓库](https://github.com/jove-rina/rinova-skills) 按数字选择最高的 `collab/vX.Y.Z` 正式标签，支持轻量和附注标签。忽略仓库级标签、其他 Skill 和预发布版本。仅在临时目录检出 `skills/collab/`，核对标签对象、Skill 名称和脚本版本。预览会运行候选版本的检查和必要的生成预演。无正式标签、网络不可用或校验失败时报告原因，禁止回退到开发分支。离线或发布前，用 `--source /可信路径/skills/collab` 替代远程标签，预览和应用都使用同一来源。该目录中的 Python 代码会被执行。
+把示例标签换成预览选定的标签。脚本从 [官方仓库](https://github.com/rinova-studio/rinova-skills) 按数字选择最高的 `collab/vX.Y.Z` 正式标签，支持轻量和附注标签。忽略仓库级标签、其他 Skill 和预发布版本。仅在临时目录检出 `skills/collab/`，核对标签对象、Skill 名称和脚本版本。预览会运行候选版本的检查和必要的生成预演。无正式标签、网络不可用或校验失败时报告原因，禁止回退到开发分支。离线或发布前，用 `--source /可信路径/skills/collab` 替代远程标签，预览和应用都使用同一来源。该目录中的 Python 代码会被执行。
 
 先展示来源、版本、文件变化、补齐的默认值和冲突。仅查询时止步于此。按用户授权执行升级，遇到以下情况单独处理。
 

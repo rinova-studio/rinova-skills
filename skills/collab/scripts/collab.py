@@ -29,7 +29,7 @@ from discovery import discover, probe  # noqa: E402
 from advisories import hints  # noqa: E402
 
 VERSION = '3.2.0'
-SOURCE = 'https://github.com/jove-rina/rinova-skills'
+SOURCE = 'https://github.com/rinova-studio/rinova-skills'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TPL = ROOT / 'templates'
 

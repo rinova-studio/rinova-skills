@@ -20,7 +20,7 @@
 
 ```text
 请为当前项目生成 Collab 协作协议。
-从 https://github.com/jove-rina/rinova-skills 获取最新的 collab/vX.Y.Z 正式标签，
+从 https://github.com/rinova-studio/rinova-skills 获取最新的 collab/vX.Y.Z 正式标签，
 仅在临时目录使用 skills/collab，读取 SKILL.md，不改个人安装。
 如果已有 Collab，先检查版本和本地修改，不要直接覆盖。
 请检查项目结构、现有规则和测试命令，推荐适合的预设，用简体中文沟通和生成文档。
@@ -46,7 +46,7 @@
 ```text
 请升级当前项目使用的 Collab 和项目协作协议。保留个人安装。
 先确认实际使用的 Skill 路径、安装方式和项目协议版本。
-从 https://github.com/jove-rina/rinova-skills 查询最新的 collab/vX.Y.Z 正式标签。
+从 https://github.com/rinova-studio/rinova-skills 查询最新的 collab/vX.Y.Z 正式标签。
 先预览并列出版本变化、受影响的文件、新配置默认值及本地修改，等我确认后再应用同一标签。
 保留现有配置和项目补充；遇到手改冲突、缺少副本清单或需要重新翻译时，先说明再处理。
 完成后运行 check，分别报告 Skill 和项目协议的版本及未解决的问题。不要提交或推送。
