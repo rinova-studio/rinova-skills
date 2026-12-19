@@ -44,4 +44,8 @@ python3 scripts/update.py --project "$PROJECT" --project-only --tag collab/v3.0.
 
 ### 非标准旧副本
 
-用已核实的 3.1.0 脚本预览 `python3 scripts/collab.py generate --project "$PROJECT" --dry-run`。旧路径如 `.cursor/skills/` 需显式选择。经用户决定，在预览和执行中同时加 `--migrate-vendor none`（不创建副本）或 `--migrate-vendor shared`（仅创建或刷新 `.agents/skills/collab/`）。执行去掉 `--dry-run`。若使用新版 update.py，预览与 `--apply` 也传相同选择。迁移不会移动、删除或刷新旧路径的副本，后续核对工具是否仍加载旧版。迁移完成后运行 `check`，以后不再传此参数。项目补充的提示单独报告。
+用已核实的 3.2.0 脚本预览 `python3 scripts/collab.py generate --project "$PROJECT" --dry-run`。旧路径如 `.cursor/skills/` 需显式选择。经用户决定，在预览和执行中同时加 `--migrate-vendor none`（不创建副本）或 `--migrate-vendor shared`（仅创建或刷新 `.agents/skills/collab/`）。执行去掉 `--dry-run`。若使用新版 update.py，预览与 `--apply` 也传相同选择。迁移不会移动、删除或刷新旧路径的副本，后续核对工具是否仍加载旧版。迁移完成后运行 `check`，以后不再传此参数。项目补充的提示单独报告。
+
+## 已有文档验收
+
+从早于 3.2.0 的版本升级时（以 3.1.0 协议为准），核对生成规范第十二节的差异和备份计划。逐项检查 review 提示，特别是历史测试的独立证据、项目自定义要求和无法识别的旧引用。记录路径、原行号和待确认原因。应用后比对备份与结果，再次预览，确认没有重复说明。check 只验证协议，不能证明历史测试独立。备份可能含私有内容，不要自动提交。恢复时先核对同路径备份摘要与后续手改，只恢复确认的文件。

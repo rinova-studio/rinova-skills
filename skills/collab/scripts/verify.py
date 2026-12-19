@@ -358,6 +358,17 @@ def scenarios(base):
                 + ''.join(f'{k}: {yaml_value(k, v)}\n' for k, v in legacy.items())
                 + '```\n<!-- collab:config END -->\nProject notes!\n')
     entry = _write(p / 'AGENTS.md', original)
+    guide = p / 'README.md'
+    example = '~~~md\r\n更新 AGENTS.md「协作配置」。\r\n~~~\r\n    更新 AGENTS.md「协作配置」。\r\n'
+    raw_guide = ('更新 `AGENTS.md`「协作配置」。\r\n' + example).encode()
+    guide.write_bytes(raw_guide)
+    for subdir in ('test/reports', 'milestones/01', 'child'):
+        (p / 'docs' / subdir).mkdir(parents=True)
+    report = _write(p / 'docs/test/reports/old.md', '- Acceptance mode: same session (manual)\n- Result: pass\n')
+    task = _write(p / 'docs/milestones/01/tasks.md', 'Edit AGENTS.md collaboration config\n')
+    other = _write(p / 'docs/unrelated.md', '更新 AGENTS.md「协作配置」。\n')
+    child = _write(p / 'docs/child/README.md', other.read_text())
+    _write(child.parent / 'AGENTS.md', 'nested\n')
     entry_legacy = original
     before = collab.inventory(p)
     _write(entry, original.replace('old rules', 'hand edit'))
@@ -389,6 +400,32 @@ def scenarios(base):
     expect('migration failed', code == 0 and collab.settings(p)[0]['git.commit'] == 'auto'
            and all(x in collab.read(entry) for x in ('Between', 'Project notes!'))
            and 'yaml' not in collab.read(entry) and run('check', '--project', p)[0] == 0, log)
+    expect('document migration failed', guide.read_bytes() == ('更新 `.collab/settings.json`。\r\n' + example).encode()
+           and 'same session self-check (manual)' in report.read_text() and 'Result: pass' in report.read_text()
+           and 'Reviewer and independent evidence:' in report.read_text() and 'historical evidence unverified' in log
+           and task.read_text().startswith('Edit AGENTS.md collaboration config\n') and 'L1' in task.read_text()
+           and '.collab/settings.json' in task.read_text() and 'review docs/unrelated.md' in log
+           and child.read_text() == other.read_text() == '更新 AGENTS.md「协作配置」。\n', log)
+    backups = list((p / '.collab/backups').rglob('*.bak'))
+    expect('document backup lost', len(backups) == 3 and raw_guide in [f.read_bytes() for f in backups])
+    migrated = collab.inventory(p)
+    expect('document upgrade repeated', run('generate', '--project', p)[0] == 0 and collab.inventory(p) == migrated)
+    # A 3.1.0 consumer already stores JSON. Active tasks differ from closed records.
+    older = fresh('docs-310')
+    shutil.copytree(p, older, dirs_exist_ok=True)
+    _write(older / 'AGENTS.md', collab.read(entry).replace('generated 3.2.0', 'generated 3.1.0'))
+    settings310 = older / collab.SETTINGS
+    _write(settings310, collab.read(settings310).replace('"3.2.0"', '"3.1.0"'))
+    active = older / 'docs/milestones/01'
+    _write(active / 'README.md', '# Active\n- Status: in progress\n')
+    _write(active / 'tasks.md', 'Edit AGENTS.md collaboration config\nCustom requirement: must provide a visual mockup\n')
+    before310 = collab.inventory(older)
+    code, log = run('generate', '--project', older, '--dry-run')
+    expect('3.1.0 preview incomplete', code == 0 and before310 == collab.inventory(older)
+           and '+Edit `.collab/settings.json`' in log and 'confirm project-specific' in log, log)
+    code, log = run('generate', '--project', older)
+    expect('active task guidance lost', code == 0 and (active / 'tasks.md').read_text() ==
+           'Edit `.collab/settings.json`\nCustom requirement: must provide a visual mockup\n', log)
     # Retire a local copy only by explicit choice. No CLI path may silently adopt the new policy.
     for mode in ('none', 'shared'):
         p = fresh('retire-' + mode)
@@ -592,6 +629,29 @@ def scenarios(base):
     _write(settings, collab.read(settings).replace('["CLAUDE.md", "GEMINI.md"]', '[]'))
     code, log = run('generate', '--project', p, '--prune')
     expect('shim not pruned', not (p / 'CLAUDE.md').exists() and (p / 'GEMINI.md').exists(), log)
+
+    manifest = vendored / collab.MANIFEST
+    guide = vendored / 'references/options.md'
+    original = guide.read_bytes()
+    saved = manifest.read_bytes()
+    lf = original.replace(b'\r\n', b'\n')
+    crlf = lf.replace(b'\n', b'\r\n')
+    for recorded, disk in ((crlf, lf), (lf, crlf)):
+        guide.write_bytes(recorded)
+        _write(manifest, json.dumps(collab.inventory(vendored)))
+        guide.write_bytes(disk)
+        for command in [('check',), ('generate', '--dry-run'), ('generate',)]:
+            code, log = run(*command, '--project', p)
+            expect('line ending conversion flagged or rewritten', code == 0 and guide.read_bytes() == disk, log)
+        for changed in (disk + b' ', lf.replace(b'\n', b'\r\n', 1), disk.rstrip(b'\r\n'), None):
+            if changed is None:
+                guide.unlink()
+            else:
+                guide.write_bytes(changed)
+            code, log = run('generate', '--project', p)
+            expect('vendor conflict lost', code == 2 and 'references/options.md' in log, log)
+    guide.write_bytes(original)
+    manifest.write_bytes(saved)
 
     # Clean inventory, same version, different source.
     other_skill = fresh('s-same-version') / 'collab'

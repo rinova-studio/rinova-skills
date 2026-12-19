@@ -85,10 +85,12 @@ Read `AGENTS.md` at the target project root:
 3. Run `generate`. Conflicts: show them, and use `--force` only with consent.
 4. Files the new config no longer produces are listed as `obsolete` (e.g. the milestones doc after turning milestones off, or the old-language files after a language switch). Delete them with `--prune` only with the user's consent. A previous vendored copy is never deleted automatically; mention it if `vendor` was cleared.
    Preview cleanup with `generate --prune --dry-run`. Keep nested projects separate for cleanup, audits and stamping. If generation fails, report the rollback status and any unresolved paths before retrying.
-5. Explain how the change affects **existing project documents** (e.g. turning milestones off does not move an existing `milestones/`). Explain only; never migrate on your own.
+5. Explain how the change affects **existing project documents** (e.g. turning milestones off does not move an existing `milestones/`). For ordinary settings changes only explain the impact. For version upgrades follow the next section.
 6. Deliver.
 
 ## Upgrade
+
+- When upgrading from before 3.2.0, also preview project document diffs, backup paths and review items. Follow the upgrade guide to distinguish current instructions from historical records. Inspect changed files and report unverified evidence. Only during upgrade, adapt existing documents as specified in the generation guide and write backups under .collab/backups/docs-3.2/.
 
 - If `check` reports an interrupted migration or pending cleanup, follow [recovery after interruption](references/upgrade.md#recovery-after-interruption). Preserve both sources and project notes until verified.
 

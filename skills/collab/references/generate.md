@@ -6,7 +6,7 @@ This document explains how the "Collaboration config" becomes the target project
 
 `scripts/collab.py` implements these rules; use it whenever Python 3.8+ is available. This document is its specification, and the procedure to follow by hand when Python is not available.
 
-Protocol version: **3.1.0**
+Protocol version: **3.2.0**
 
 ## 1. Which template set
 
@@ -42,7 +42,7 @@ All template paths below are relative to the selected set, written `<locale>/`.
 
 Files under `agents-docs/` are generated into `<agents_dir>/`, keeping their relative paths. A shim contains a marker comment and one line, `@AGENTS.md`. The copy of collab is this skill directory without `scripts/verify.py`.
 
-The installer **generates only the files above**. It does not create project documents such as `README.md` or requirements, and it creates no empty directories; each role creates documents as real work needs them.
+Except for upgrade backups in section 12, the installer **generates only the files above**. It does not create project documents such as `README.md` or requirements, and it creates no empty directories; each role creates documents as real work needs them.
 
 ## 3. Conditional blocks
 
@@ -195,7 +195,7 @@ What `collab.py generate` does; follow the same steps by hand:
    - **Publication and rollback**. Preflight changed files, deletion targets and parent directories, including on migration and cleanup previews. Stage each file beside its destination, flush, sync and atomically replace it, preserving existing permissions and project notes. On retry, only discard a matching staging file whose bytes are a prefix of the expected output. For caught failures, roll back writes and deletions together, restoring missing parents, files and modes. Report any unresolved paths.
    - **Interrupted cleanup**. Publish the old directories in `collab:pending` before deleting anything. Clear completed entries only after verifying deletion. After a forced stop, `check` reports the remaining obsolete files. Preview again, retry authorized cleanup and run `check`. This supports process interruption without promising power-loss recovery.
 6. **Shims**: create each listed shim that does not exist. Never modify an existing file; ask the user to add `@AGENTS.md` to it instead.
-7. **Vendor**. Check `<vendor>collab/.collab-files.json`, a map of relative file paths to full SHA-256 hashes excluding itself, Python caches and .DS_Store. A missing or invalid manifest or any added, missing or changed file requires consent. Use `--replace-vendor` to replace only a recognized collab copy with a backup. Other conflicts still block writes. `--force` covers all conflicts. Reject nested source and destination trees. Skip copying onto the running copy. Stage the new tree and manifest on the same filesystem, move the old tree aside and restore it if the swap fails. Reject replacement of a newer copy with an older one. Even `--force` cannot replace another skill, an unrecognized directory or a shared checkout. External `check` also compares the current skill inventory excluding the maintainer script `verify.py`, reporting content differences even at the same version.
+7. **Vendor**. Check `<vendor>collab/.collab-files.json`, a map of relative file paths to full SHA-256 hashes excluding itself, Python caches and .DS_Store. Keep raw hashes. For manifest and package comparisons, also accept an exact hash match after converting uniform LF to CRLF or vice versa in UTF-8 .md and .py files without NUL or lone CR. A missing or invalid manifest or any added, missing or changed file requires consent. Use `--replace-vendor` to replace only a recognized collab copy with a backup. Other conflicts still block writes. `--force` covers all conflicts. Reject nested source and destination trees. Skip copying onto the running copy. Stage the new tree and manifest on the same filesystem, move the old tree aside and restore it if the swap fails. Reject replacement of a newer copy with an older one. Even `--force` cannot replace another skill, an unrecognized directory or a shared checkout. External `check` also compares the current skill inventory excluding the maintainer script `verify.py`, reporting content differences even at the same version.
 8. **Translate** if the document language is "other", then stamp the hashes.
 
 ## 9. Self-check
@@ -224,3 +224,12 @@ Require unique project-relative module paths. Reviewers must be unique and exclu
 ## 11. User decisions
 
 Always include the core user decision rule before the starting steps in AGENTS.md for every scenario, role and preset. Retain it across tools, role counts and relay modes without promising a particular interface. It governs existing decision points only. With `ask`, wait for consent before switching roles. With `auto`, continue automatic handoffs when no blocker or decision is pending. Add no handoff or confirmation for a single role. Preserve these constraints in translation.
+
+## 12. Upgrade existing project documents
+
+Run once before publishing the receipt and entry when migrating YAML or upgrading an entry older than 3.2.0. Ordinary generation leaves project documents alone. Inspect the root README and UTF-8 Markdown up to 256 KiB each under the documentation root and enabled module documentation directories. Skip protocol, nested project, symlink, example and template paths. Exclude fenced and indented code, quotes, comments and front matter. Report oversized or undecodable documents for review.
+
+- In standard current guides and explicitly active milestone tasks, redirect clear instructions to edit or consult the AGENTS.md collaboration config to .collab/settings.json. Add reviewer and independent evidence to report fields in test cases. Leave project-specific mockup requirements for review.
+- Preserve logs, decisions and milestones with closed or unknown status. Append Collab 3.2 notes with original line numbers for legacy settings, mandatory mockups or independent acceptance claims. Role switching by one AI is self-check only.
+- In old test reports label same-session rounds as self-checks. Preserve qualifications, outcomes and coverage. Mark reviewer and independent evidence as unverified. Preserve existing review fields or unclear modes and flag them for review. See scripts/document_upgrade.py for matching rules. When working manually only adapt clear matches.
+- Preview per-file diffs and review line numbers without writing. Before applying, back up original bytes at .collab/backups/docs-3.2/<SHA-256>/<relative path>.bak. Reuse identical backups and stop on conflicts. Roll back backups and document writes with generation. Retry interrupted upgrades as usual, skipping annotated records.

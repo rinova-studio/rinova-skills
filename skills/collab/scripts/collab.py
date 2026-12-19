@@ -28,7 +28,7 @@ import skill_update as shared  # noqa: E402
 from discovery import discover, probe  # noqa: E402
 from advisories import hints  # noqa: E402
 
-VERSION = '3.1.0'
+VERSION = '3.2.0'
 SOURCE = 'https://github.com/jove-rina/rinova-skills'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TPL = ROOT / 'templates'
@@ -765,6 +765,11 @@ def package_inventory(root):
     return {k: v for k, v in inventory(root).items() if pathlib.Path(k).name != 'verify.py'}
 
 
+def matches_package(dest):
+    expected = package_inventory(ROOT)
+    return shared.inventory(dest, MANIFEST, expected) == expected
+
+
 def install_vendor(dest, source=ROOT, keep_backup=False):
     shared.install('collab', source, dest, MANIFEST, keep_backup)
 
@@ -1046,7 +1051,7 @@ def cmd_generate(a):
                 raise CollabError(f'vendored collab {installed} is newer than {VERSION}', 3)
             vendor = dest
             changes = vendor_changes(dest) if dest.exists() else []
-            if not changes and dest.exists() and inventory(dest) == package_inventory(ROOT):
+            if not changes and dest.exists() and matches_package(dest):
                 vendor = None
                 notes.append('shared copy unchanged: ' + dest.relative_to(project).as_posix())
             elif changes and a.replace_vendor and is_collab_skill(dest):
@@ -1091,12 +1096,30 @@ def cmd_generate(a):
         record = writes[MIGRATION].encode('utf-8')
     if migrating or not path.exists() or json.loads(read(path)).get('version') != VERSION:
         writes[SETTINGS] = config
+    document_inputs = {}
+    if migrating or (ag and ag.version and vt(ag.version) < vt('3.2.0')):
+        from document_upgrade import plan
+        additions = {}
+        for rel, before, after in plan(project, cfg, in_subproject):
+            if rel in writes or rel in deletions or rel in shim_writes:
+                raise CollabError(f'document migration overlaps protocol output: {rel}', 2)
+            key = hashlib.sha256(before.encode('utf-8')).hexdigest()
+            backup = f'.collab/backups/docs-3.2/{key}/{rel}.bak'
+            print(f'document {rel} -> backup {backup}')
+            print(''.join(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
+                                               rel, rel + ' (3.1)', n=2)))
+            document_inputs[backup] = before
+            document_inputs[rel] = before
+            additions[backup] = before
+            additions[rel] = after
+        # Publish document pairs before the migration receipt so retries can re-plan.
+        writes = {**additions, **writes}
     # Publish the entry point last. Restore touched files on migration failure.
     writes['AGENTS.md'] = writes.pop('AGENTS.md')
     originals, created_dirs, removed_modes = {}, [], {}
 
     def current(p):
-        return p.read_bytes().decode('utf-8') if p == agents_path else read(p)
+        return p.read_bytes().decode('utf-8') if p == agents_path or p.relative_to(project).as_posix() in document_inputs else read(p)
 
     if not a.dry_run or migrating or a.prune or resuming:
         planned = []
@@ -1123,13 +1146,20 @@ def cmd_generate(a):
         for rel, text in writes.items():
             p = project_path(project, rel)
             cur = current(p) if p.exists() else None
+            if rel in document_inputs:
+                expected = document_inputs[rel]
+                if cur != expected and not (cur is None and rel.startswith('.collab/backups/')):
+                    raise CollabError(f'{rel} changed during document migration', 2)
             action = 'same' if cur == text else ('update' if cur is not None else 'create')
             print(f'  {action:8}{rel}')
             if action != 'same' and not a.dry_run:
                 if ((rel == 'AGENTS.md' and original is not None and p.read_bytes() != original)
                         or (rel == MIGRATION and p.exists()) or (migrating and rel == SETTINGS and p.exists())):
                     raise CollabError(f'{rel} changed during migration, reconcile first', 2)
-                originals[p] = p.read_bytes() if p.exists() else None
+                previous = p.read_bytes() if p.exists() else None
+                if rel in document_inputs and previous != (cur.encode('utf-8') if cur is not None else None):
+                    raise PublicationConflict(p)
+                originals[p] = previous
                 created_dirs += missing_parents(p, project)
                 write(p, text)
                 if current(p) != text:
@@ -1313,7 +1343,7 @@ def cmd_check(a):
             issues.append(f'{cfg["vendor"]}collab/: vendored copy missing')
         elif vv != VERSION:
             issues.append(f'{cfg["vendor"]}collab/: vendored copy is {vv}, current is {VERSION}')
-        elif dest != ROOT and inventory(dest) != package_inventory(ROOT):
+        elif dest != ROOT and not matches_package(dest):
             issues.append(f'{cfg["vendor"]}collab/: same version, different skill contents')
     issues.extend(self_check(existing, project))
     return report(1)
